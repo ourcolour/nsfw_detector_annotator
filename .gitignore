@@ -4,3 +4,11 @@ feedbacks.json
 
 # Ignore pycache
 app/__pycache__/
+/.idea/inspectionProfiles/profiles_settings.xml
+/.idea/inspectionProfiles/Project_Default.xml
+/.idea/.gitignore
+/.idea/misc.xml
+/.idea/modules.xml
+/.idea/nsfw_detector_annotator.iml
+/.idea/UniappTool.xml
+/.idea/vcs.xml

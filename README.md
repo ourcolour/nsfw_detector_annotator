@@ -16,6 +16,8 @@ A Streamlit-based web application for detecting, classifying, and blurring expli
 - [Project Structure](#project-structure)
 - [Installation](#installation)
 - [Usage](#usage)
+    - [Streamlit Web App](#1-run-the-streamlit-app)
+    - [Command Line Interface (CLI)](#5-command-line-interface-cli)
 - [Models](#models)
 - [Results](#results)
 - [Future Plans](#future-plans)
@@ -28,7 +30,8 @@ A Streamlit-based web application for detecting, classifying, and blurring expli
 
 ## Overview
 
-The **NSFW Detector & Annotator** is a tool designed to classify images into categories such as `drawing`, `hentai`, `normal`, `porn`, and `sexy`. It also detects explicit regions in images and allows users to blur them for moderation purposes. The app is built using **Streamlit** and leverages **YOLO (You Only Look Once)** models for classification and segmentation. Support for videos has been added wherein the user can upload a videa and the model will process it and return the annotated video once done.
+The **NSFW Detector & Annotator** is a tool designed to classify images into categories such as `drawing`, `hentai`, `normal`, `porn`, and `sexy`. It also detects explicit regions in images and allows users to blur them for moderation purposes. The app is built using **Streamlit** and leverages **YOLO (You Only Look Once)** models for classification and segmentation. Support for videos has been added wherein the user can upload a videa and the model will process it and return the annotated video
+once done.
 
 ---
 
@@ -64,6 +67,7 @@ nsfw-detector-annotator/
 ├── app/
 │   ├── app.py
 │   ├── admin.py
+│   ├── predict.py
 │   └── utils.py
 ├── requirements.txt
 └── README.md
@@ -89,15 +93,16 @@ nsfw-detector-annotator/
 
 ---
 
-
 ## Usage
 
+### Web UI
+
 1. **Run the Streamlit App**:
-    ```bash
-    streamlit run app/app.py
+   ```bash
+   streamlit run app/app.py
 
 2. **Upload Image(s) or Videos**:
-    
+
     * Use the file uploader to upload a batch of images or a single image.
     * Switch to video mode and use the file uploader to upload a video to blur explicit regions.
 
@@ -112,9 +117,97 @@ nsfw-detector-annotator/
 
     * Use the slider to adjust the blur intensity.
 
+### Command Line Interface (CLI)
+
+The project also includes a powerful command-line interface (`predict.py`) for batch processing and automation. This tool allows you to:
+
+- Process single images or entire directories
+- Handle both images and videos
+- Apply blurring or annotation to detected NSFW regions
+- Customize various parameters for fine-tuned control
+
+#### Modes of Operation
+
+1. **Single File Mode**:
+    - Process individual image or video files
+    - Output files are saved in the same directory as the input by default
+    - Can specify a custom output directory using `-o/--output`
+
+2. **Batch Processing Mode**:
+    - Automatically detected when input is a directory
+    - Processes all supported files (images and videos) recursively
+    - Maintains directory structure in output directory (when specified)
+
+#### Supported File Types
+
+- **Images**: `.bmp`, `.dng`, `.jpg`, `.jpeg`, `.mpo`, `.png`, `.tif`, `.tiff`, `.webp`, `.pfm`, `.heic`
+- **Videos**: `.asf`, `.avi`, `.gif`, `.m4v`, `.mkv`, `.mov`, `.mp4`, `.mpeg`, `.mpg`, `.ts`, `.wmv`, `.webm`
+
+#### Command Line Parameters
+
+| Parameter                | Short | Default                          | Description                                                                      |
+|--------------------------|-------|----------------------------------|----------------------------------------------------------------------------------|
+| `input`                  | N/A   | Required                         | Input file or directory path                                                     |
+| `--blur`                 | `-b`  | `False`                          | Enable blurring of detected NSFW regions                                         |
+| `--annotate`             | `-a`  | `True`                           | Enable annotation (bounding boxes) of detected NSFW regions (enabled by default) |
+| `--confidence`           | `-c`  | `0.5`                            | Confidence threshold for detection (0.0 to 1.0)                                  |
+| `--intensity`            | `-i`  | `85`                             | Blur intensity (higher values = more blur)                                       |
+| `--box-width`            | N/A   | `2`                              | Width of annotation bounding box lines                                           |
+| `--overwrite`            | N/A   | `False`                          | Overwrite existing output files                                                  |
+| `--suffix`               | N/A   | `_anno`                          | Suffix for output filenames                                                      |
+| `--output`               | `-o`  | None                             | Output directory for batch processing or output file path for videos             |
+| `--classification-model` | N/A   | `models/classification_model.pt` | Path to the classification model                                                 |
+| `--segmentation-model`   | N/A   | `models/segmentation_model.pt`   | Path to the segmentation model                                                   |
+
+#### Usage Examples
+
+1. **Process a single image with annotation (default mode)**:
+   ```bash
+   python app/predict.py image.jpg
+   ```
+   This will create `image_anno.jpg` in the same directory.
+
+2. **Process a single image with blurring**:
+   ```bash
+   python app/predict.py image.jpg --blur --suffix _blurred
+   ```
+   This will create `image_blurred.jpg` in the same directory.
+
+3. **Process a single image with custom output directory**:
+   ```bash
+   python app/predict.py image.jpg -o /path/to/output
+   ```
+   This will create `/path/to/output/image_anno.jpg`.
+
+4. **Batch process a directory**:
+   ```bash
+   python app/predict.py /path/to/images --blur --suffix _processed -o /path/to/output
+   ```
+   This will process all images in `/path/to/images` and save results to `/path/to/output`.
+
+5. **Process a video**:
+   ```bash
+   python app/predict.py video.mp4 -o output.mp4 --suffix _moderated
+   ```
+   This will process the video and save the result as `output.mp4`.
+
+6. **Batch process with overwrite enabled**:
+   ```bash
+   python app/predict.py /path/to/media --overwrite --suffix _new
+   ```
+   This will process all media files and overwrite existing output files.
+
+#### Notes
+
+- When neither `--blur` nor `--annotate` is specified, annotation mode is enabled by default
+- For batch processing, the tool automatically detects when the input is a directory
+- Progress bars and timing information are displayed during batch processing
+- The tool handles HEIC images thanks to the pillow-heif library
+
 ---
 
 ## Models
+
 The app uses two YOLO models:
 
 1. **Classification Model** (classification_model.pt):
@@ -131,20 +224,19 @@ The app uses two YOLO models:
 
 For the classification model:
 
-
-| Confusion Matrix       | Normalized Confusion Matrix       |
-|---------------------------------------|-----------------------------------|
+| Confusion Matrix                                                | Normalized Confusion Matrix                                                           |
+|-----------------------------------------------------------------|---------------------------------------------------------------------------------------|
 | ![Confusion Matrix](assets/classification/confusion_matrix.png) | ![Normalized Confusion Matrix](assets/classification/confusion_matrix_normalized.png) |
 
-
 For the segmentation model:
-| Confusion Matrix       | Normalized Confusion Matrix       |
+| Confusion Matrix | Normalized Confusion Matrix |
 |---------------------------------------|-----------------------------------|
 | ![Confusion Matrix](assets/segmentation/confusion_matrix.png) | ![Normalized Confusion Matrix](assets/segmentation/confusion_matrix_normalized.png) |
 
 ---
 
 ## Future Plans
+
 - [ ] **Model enhancements**:
     * Higher accuracy for segmentation and better generalization for classification model.
 
@@ -163,6 +255,7 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE) for detai
 ---
 
 ## Contributing
+
 Contributions are more than welcome! How to contribute?
 
 1. **Fork the Repository**:
@@ -173,9 +266,9 @@ Contributions are more than welcome! How to contribute?
     ```bash
     git clone https://github.com/<your-username>/nsfw_detector_annotator.git
 
-3.  **Create a branch**:
-    ```bash
-    git checkout -b feature/your-feature-name
+3. **Create a branch**:
+   ```bash
+   git checkout -b feature/your-feature-name
 
 4. **Make changes and commit**:
     ```bash
@@ -192,10 +285,10 @@ Contributions are more than welcome! How to contribute?
 
 ---
 
-
 ## Citations
 
 LSPD dataset:
+
 ```
 @article{phanlspd,
     title={LSPD: A Large-Scale Pornographic Dataset for Detection and Classification},
@@ -207,7 +300,9 @@ LSPD dataset:
     pages = {198--231}
 }
 ```
+
 Model used (YOLO11):
+
 ```
 @software{yolo11_ultralytics,
     author = {Glenn Jocher and Jing Qiu},
@@ -223,6 +318,7 @@ Model used (YOLO11):
 ---
 
 ## Contact
+
 For questions or feedback, feel free to reach out to me:
 
 GitHub: [Forenche](https://github.com/Forenche)
